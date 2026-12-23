@@ -1,0 +1,11 @@
+# Include only the application files needed by the image.
+**
+!auth.py
+!avscan.py
+!downloader.py
+!entrypoint.sh
+!extractor.py
+!notify.py
+!requirements.txt
+!safe_http.py
+!webapp.py

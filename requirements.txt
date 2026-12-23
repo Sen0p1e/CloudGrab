@@ -1,0 +1,4 @@
+flask>=3.0,<4
+requests>=2.31,<3
+gunicorn>=21,<24
+ldap3>=2.9,<3

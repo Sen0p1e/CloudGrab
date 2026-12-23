@@ -1,0 +1,30 @@
+[Unit]
+Description=CloudGrab KESL scan watcher (host-side, talks to KESL directly)
+After=network.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+UMask=0027
+# scan_dir must be the exact host-side path shared with the cloudgrab
+# service via CLOUDGRAB_SCAN_DIR.
+ExecStart=/usr/bin/python3 /opt/cloudgrab/scan_watcher.py /opt/cloudgrab/scan --kesl-control kesl-control
+Environment="CLOUDGRAB_AV_ALLOW_PASSWORD_PROTECTED=1"
+Environment="KESL_PREFLIGHT_INTERVAL=60"
+# Must remain below CLOUDGRAB_AV_SCAN_TIMEOUT=120 on the webapp side.
+Environment="KESL_SCAN_TIMEOUT=110"
+EnvironmentFile=-/etc/cloudgrab/scan-watcher.env
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+# KESL needs to write its own state under /var and talk to kesld. "full"
+# keeps /usr and /boot read-only while leaving /var available; "strict"
+# would require maintaining an allowlist of every KESL path.
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/cloudgrab/scan
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,42 @@
+[Unit]
+Description=CloudGrab backend (Gunicorn)
+After=network.target
+
+[Service]
+Type=simple
+User=cloudgrab
+Group=cloudgrab
+UMask=0027
+WorkingDirectory=/opt/cloudgrab
+Environment="PATH=/opt/cloudgrab/.venv/bin"
+Environment="PYTHONDONTWRITEBYTECODE=1"
+# avscan.py reads/writes below this shared directory; scan_watcher.py on the
+# host watches the exact same path.
+Environment="CLOUDGRAB_SCAN_DIR=/opt/cloudgrab/scan"
+Environment="CLOUDGRAB_LOG_DIR=/var/log/cloudgrab"
+# Keep this above the watcher's KESL_SCAN_TIMEOUT (110s), so the watcher has
+# time to publish a verdict before the webapp stops waiting.
+Environment="CLOUDGRAB_AV_SCAN_TIMEOUT=120"
+# Keep secrets (Zabbix, AD, SECRET_KEY) out of the unit file. The leading
+# '-' makes the file optional so a fresh install can still start.
+EnvironmentFile=-/etc/cloudgrab/cloudgrab.env
+# -w 1: job progress is kept in the worker process's memory (see webapp.py),
+# so a second worker would not see jobs started on the first one.
+# gthread + --threads: lets status-polling requests be served concurrently
+# with the background download/scan thread inside the same worker.
+ExecStart=/opt/cloudgrab/.venv/bin/gunicorn -w 1 --worker-class gthread --threads 8 -b 127.0.0.1:8000 webapp:app
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+# The webapp may write only to its AV handoff areas and logs. In particular,
+# it must NOT be able to write scan/results — verdicts belong to the root
+# watcher, so a compromised webapp cannot forge a "clean" result.
+ReadWritePaths=/opt/cloudgrab/scan/pending /opt/cloudgrab/scan/staging /var/log/cloudgrab
+LogsDirectory=cloudgrab
+LogsDirectoryMode=0750
+
+[Install]
+WantedBy=multi-user.target
